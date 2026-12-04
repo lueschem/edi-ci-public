@@ -26,13 +26,21 @@ is_ipv4_address()
     [[ ${TEST_STRING} =~ [0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3} ]]
 }
 
-if [ "$#" -ne 2 ]
+if [ "$#" -lt 2 ]
 then
     >&2 echo "Error: Illegal number of arguments!"
     >&2 echo "Usage: run-tests DEVICE_ID EDI_PROJECT_CONFIGURATION"
     >&2 echo "Example: run-tests 3fb4632b-96b9-475d-ac89-02255bd15b6f edi-pi"
     >&2 echo "Example: run-tests 192.168.1.12 edi-pi"
+    >&2 echo "Example: run-tests 192.168.1.12 edi-pi tests/test_ntp.py"
+    >&2 echo "Example: run-tests 192.168.1.12 edi-pi poll-for-update"
     exit 1
+fi
+
+TARGET_COMMAND="run-tests"
+if [ "$#" -eq 3 ] && [ "${3}" == "poll-for-update" ]
+then
+    TARGET_COMMAND="poll-for-update"
 fi
 
 DEVICE_SECRETS="${DEVICE_SECRETS:=}"
@@ -110,8 +118,27 @@ ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" > /dev/null << EOF
     echo "${DEVICE_PASSWORD}" | sudo -S mv pytest_no_passwd /etc/sudoers.d/ > /dev/null 2>&1
 EOF
 
-echo "Running tests on ${DEVICE_IP}."
-py.test-3 --ignore="${EDI_PROJECT_CONFIGURATION}/" --ignore="artifacts/" --ssh-config="${SSH_CONFIG}" --hosts="ssh://${DEVICE_USER}@${DEVICE_IP}"
+echo ""
+
+if [ "${TARGET_COMMAND}" == "run-tests" ]
+then
+    echo "************************* DEVICE INFO *************************"
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-hostinfo
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-os
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-rootfs-type
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" cat /data/mender/device_type
+    echo "***************************************************************"
+
+    echo "Running tests on ${DEVICE_IP}."
+    shift 2
+    py.test-3 --ignore="${EDI_PROJECT_CONFIGURATION}/" --ignore="artifacts/" --ssh-config="${SSH_CONFIG}" --hosts="ssh://${DEVICE_USER}@${DEVICE_IP}" $@
+elif [ "${TARGET_COMMAND}" == "poll-for-update" ]
+then
+    echo "Check for updates on ${DEVICE_IP}."
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=30 /usr/bin/mender-update check-update
+else
+    echo "Nothing to do for ${TARGET_COMMAND}."
+fi
 
 revert_sudoers
 trap - EXIT
