@@ -69,20 +69,34 @@ jobs:
       - name: Create the OS artifact
         run: cd ${{ inputs.repository }} && ${{ inputs.build_command }} ${{ inputs.configuration }}
       - name: Speedup check for update
-        run: ./run-tests ${{ inputs.device_id }} ${{ inputs.repository }} poll-for-update
+        run: |
+          if [[ "${CI_CD_SSH_PRIVATE_KEY}" != "" ]]
+          then
+              eval $(ssh-agent -s)
+              ssh-add - <<< "${CI_CD_SSH_PRIVATE_KEY}"
+          fi
+          ./run-tests ${{ inputs.device_id }} ${{ inputs.repository }} poll-for-update
         env:
           MENDER_ACCESS_TOKEN: ${{ secrets.MENDER_ACCESS_TOKEN }}
           DEVICE_SECRETS: ${{ secrets.DEVICE_SECRETS }}
+          CI_CD_SSH_PRIVATE_KEY: ${{ secrets.CI_CD_SSH_PRIVATE_KEY }}
         if: inputs.run_tests
       - name: Dispatch the OS artifact to the device
-        run: ./mender-api dispatch ${{ inputs.device_id }} ${{ inputs.repository }}/artifacts/$(echo "${{ inputs.configuration }}" | sed 's/yml$/mender/g')
+        run: ./mender-api dispatch ${{ !inputs.run_tests && '--nowait' || '' }} ${{ inputs.device_id }} ${{ inputs.repository }}/artifacts/$(echo "${{ inputs.configuration }}" | sed 's/yml$/mender/g')
         env:
           MENDER_ACCESS_TOKEN: ${{ secrets.MENDER_ACCESS_TOKEN }}
       - name: Run tests on the device
-        run: ./run-tests ${{ inputs.device_id }} ${{ inputs.repository }}
+        run: |
+          if [[ "${CI_CD_SSH_PRIVATE_KEY}" != "" ]]
+          then
+              eval $(ssh-agent -s)
+              ssh-add - <<< "${CI_CD_SSH_PRIVATE_KEY}"
+          fi
+          ./run-tests ${{ inputs.device_id }} ${{ inputs.repository }}
         env:
           MENDER_ACCESS_TOKEN: ${{ secrets.MENDER_ACCESS_TOKEN }}
           DEVICE_SECRETS: ${{ secrets.DEVICE_SECRETS }}
+          CI_CD_SSH_PRIVATE_KEY: ${{ secrets.CI_CD_SSH_PRIVATE_KEY }}
         if: inputs.run_tests
       - name: Perform cleanup
         run: cd ${{ inputs.repository }} && ${{ inputs.build_command }} --recursive-clean 10 ${{ inputs.configuration }} ; sudo rm -rf ${{ inputs.repository }}

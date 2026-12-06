@@ -33,7 +33,10 @@ export DEVICE_SECRETS="$(cat config/device_secrets_sample.json)"
 
 ## Secrets on GitHub
 
-`CI_CD_SSH_PUB_KEY`: ssh public key of the user that wants to easily access the CI/CD devices (optional)
+`CI_CD_SSH_PUB_KEY`: ssh public key(s) of the user(s) and automation that want to access the CI/CD devices
+(required for tests)
+
+`CI_CD_SSH_PRIVATE_KEY`: ssh private key used for accessing the CI/CD devices (required for tests)
 
 `DEVICE_SECRETS`: check `config/device_secrets_sample.json` for an example json
 

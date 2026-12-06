@@ -136,8 +136,14 @@ elif [ "${TARGET_COMMAND}" == "poll-for-update" ]
 then
     echo "Check for updates on ${DEVICE_IP}."
     # check for updates in 2 min and 10 min
-    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=120 /usr/bin/mender-update check-update
-    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=600 /usr/bin/mender-update check-update
+    if ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" dpkg -s mender-update > /dev/null 2>&1
+    then
+        ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=120 /usr/bin/mender-update check-update
+        ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=600 /usr/bin/mender-update check-update
+    else
+        ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=120 /usr/bin/mender check-update
+        ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo systemd-run --on-active=600 /usr/bin/mender check-update
+    fi
 else
     echo "Nothing to do for ${TARGET_COMMAND}."
 fi
