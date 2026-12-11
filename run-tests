@@ -123,6 +123,7 @@ echo ""
 if [ "${TARGET_COMMAND}" == "run-tests" ]
 then
     echo "************************* DEVICE INFO *************************"
+    ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" cat /etc/mender/artifact_info
     ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-hostinfo
     ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-os
     ssh -F "${SSH_CONFIG}" "${DEVICE_USER}@${DEVICE_IP}" sudo /usr/share/mender/inventory/mender-inventory-rootfs-type
