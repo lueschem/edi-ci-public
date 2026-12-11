@@ -28,7 +28,7 @@ jobs:
             configuration: pi3-gitops-btrfs.yml
             build_command: 'edi -v project make'
             device_id: 50a28c2e-3ee8-4559-a5b9-3ce47c881c5d
-            runner_label: ARM64
+            runner_label: rpi5
             run_tests: true
           - repository: edi-pi
             repository_version: master
