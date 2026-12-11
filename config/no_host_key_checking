@@ -2,6 +2,6 @@ Host *
   StrictHostKeyChecking no
   UserKnownHostsFile /dev/null
   ControlMaster auto
-  ControlPath ~/.ssh/pytest-%r@%h-%p
+  ControlPath ~/.ssh-pytest-%r@%h-%p
   ControlPersist 60
 
